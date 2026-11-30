@@ -119,7 +119,7 @@
     "description": "test block, runs with revo --test",
     "body": [
       "test \"${1:name}\" do",
-      "\texpect(${2:cond})?",
+      "\ttesting.expect(${2:cond})?",
       "end"
     ]
   },
@@ -136,9 +136,9 @@
   },
   "Expect equal": {
     "prefix": "eq",
-    "description": "expect_eq(actual, expected)? inside a test",
+    "description": "testing.expect_eq(actual, expected)? inside a test",
     "body": [
-      "expect_eq(${1:actual}, ${2:expected})?"
+      "testing.expect_eq(${1:actual}, ${2:expected})?"
     ]
   },
   "Class": {
@@ -259,8 +259,8 @@
     "body": [
       "fn ${1:handle}(peer) do",
       "\tloop do",
-      "\t\tmatch peer:recv({ mode = :read_line })",
-      "\t\t| {:ok, line} => peer:send(\"#{line}\\n\")?",
+      "\t\tmatch peer:read_line()",
+      "\t\t| {:ok, line} => peer:write(\"#{line}\\n\")?",
       "\t\t| {:err, _} => do",
       "\t\t\tpeer:close()?",
       "\t\t\treturn :nil",
@@ -268,7 +268,7 @@
       "\tend",
       "end",
       "",
-      "const server = net.listen(${2:8080})?",
+      "const server = net.listen(\"\", ${2:8080})?",
       "loop spawn ${1}(server:accept()?)"
     ]
   },
@@ -277,8 +277,8 @@
     "description": "Connect, send, read a reply, close",
     "body": [
       "const conn = net.connect(\"${1:127.0.0.1}\", ${2:8080})?",
-      "conn:send(${3:\"hello\"})?",
-      "const reply = conn:recv({ mode = :read_some })?",
+      "conn:write(${3:\"hello\"})?",
+      "const reply = conn:read(1024)?",
       "conn:close()?"
     ]
   },
@@ -379,6 +379,8 @@
     "prefix": "cli",
     "description": "argparse with a flag and a positional, printing usage on error",
     "body": [
+      "use \"std:argparse\"",
+      "",
       "const args = argparse.parse(fn(p) do",
       "\tp:flag(:${1:verbose}, { short = \"${2:v}\", description = \"${3}\" })",
       "\tp:positional(:${4:file}, { description = \"${5}\" })",

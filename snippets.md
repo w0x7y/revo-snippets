@@ -254,7 +254,7 @@ end
 
 ### tests
 
-run them with `revo --test file.rv`
+run them with `revo --test file.rv`. `expect` and `expect_eq` come from `std:testing`, so put `use "std:testing"` at the top of the file
 
 #### `test`
 
@@ -262,13 +262,13 @@ a test with one check
 
 ```revo
 test "name" do
-  expect(cond)?
+  testing.expect(cond)?
 end
 ```
 
 **tab:** `name` → `cond`
 
-keep the `?`. a failed `expect` returns an error, and without `?` it gets lost if more code follows it, so the test passes
+keep the `?`. a failed `testing.expect` returns an error, and without `?` it gets lost if more code follows it, so the test passes
 
 #### `suite`
 
@@ -289,7 +289,7 @@ end
 check that two values are equal, inside a test
 
 ```revo
-expect_eq(actual, expected)?
+testing.expect_eq(actual, expected)?
 ```
 
 **tab:** `actual` → `expected`
@@ -436,8 +436,8 @@ a tcp server that echoes each line back, with one fiber per connection so client
 ```revo
 fn handle(peer) do
   loop do
-    match peer:recv({ mode = :read_line })
-    | {:ok, line} => peer:send("#{line}\n")?
+    match peer:read_line()
+    | {:ok, line} => peer:write("#{line}\n")?
     | {:err, _} => do
       peer:close()?
       return :nil
@@ -445,13 +445,13 @@ fn handle(peer) do
   end
 end
 
-const server = net.listen(8080)?
+const server = net.listen("", 8080)?
 loop spawn handle(server:accept()?)
 ```
 
 **tab:** `handle` _(×2)_ → `8080`
 
-when the client hangs up, `recv` returns an error and the handler closes the connection. put your own logic where the `send` is, and try it with `nc localhost 8080`
+when the client hangs up, `read_line` returns an error and the handler closes the connection. put your own logic where the `write` is, and try it with `nc localhost 8080`
 
 #### `tcpconn`
 
@@ -459,14 +459,14 @@ connect to a server, send something, read the reply, close
 
 ```revo
 const conn = net.connect("127.0.0.1", 8080)?
-conn:send("hello")?
-const reply = conn:recv({ mode = :read_some })?
+conn:write("hello")?
+const reply = conn:read(1024)?
 conn:close()?
 ```
 
 **tab:** `127.0.0.1` → `8080` → `"hello"`
 
-`:read_some` takes whatever has arrived. `:read_line`, like in [`tcpserve`](#tcpserve), reads up to a newline
+`read(1024)` takes whatever has arrived, up to 1024 bytes. `read_line`, like in [`tcpserve`](#tcpserve), reads up to a newline
 
 #### `readf`
 
@@ -612,6 +612,8 @@ an empty path opens the running program, which already has libc in it. for anyth
 read command-line flags and arguments
 
 ```revo
+use "std:argparse"
+
 const args = argparse.parse(fn(p) do
   p:flag(:verbose, { short = "v", description = "" })
   p:positional(:file, { description = "" })
