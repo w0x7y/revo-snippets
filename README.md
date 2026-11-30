@@ -89,7 +89,7 @@ on macos the folder is `~/Library/Application Support/Code/User/snippets/`, on w
 python3 tools/check.py path/to/revo
 ```
 
-fills in every snippet, runs it with revo, and fails if any of them doesn't. the tcp server gets a real client. a new snippet needs an entry in `CASES` in `tools/check.py`, which wraps it into a program that runs, and a section in [snippets.md](snippets.md)
+fills in every snippet, runs it with revo, and fails if any of them doesn't. the tcp server gets a real client. [CI](.github/workflows/ci.yml) runs the same check on every push and pull request, against the revo commit in `REVO_REV`. a new snippet needs an entry in `CASES` in `tools/check.py`, which wraps it into a program that runs, and a section in [snippets.md](snippets.md)
 
 if you keep typing the same thing in revo, open a [pull request](https://github.com/w0x7y/revo-snippets/pulls)
 

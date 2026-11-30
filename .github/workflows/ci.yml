@@ -1,0 +1,37 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+env:
+  # the Revo commit the snippets are checked against; bump it when Revo changes
+  REVO_REV: 43241fad64b3b2c3d28257fdc55a57a4f9859a47
+
+jobs:
+  snippets:
+    name: Run every snippet
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: mlugg/setup-zig@d1434d08867e3ee9daa34448df10607b98908d29 # v2.2.1
+        with:
+          version: 0.17.1
+      - name: Build Revo
+        run: |
+          git init --quiet "$RUNNER_TEMP/revo"
+          cd "$RUNNER_TEMP/revo"
+          git fetch --quiet --depth 1 https://github.com/if-not-nil/revo "$REVO_REV"
+          git checkout --quiet FETCH_HEAD
+          zig build
+      - name: Check the snippets
+        run: python3 tools/check.py "$RUNNER_TEMP/revo/zig-out/bin/revo"
